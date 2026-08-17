@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ScanStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  passwordHash  String
+  role          Role           @default(USER)
+  createdAt     DateTime       @default(now())
+  repositories  Repository[]
+  scans         Scan[]
+  notifications Notification[]
+}
+
+model Repository {
+  id        String   @id @default(cuid())
+  name      String
+  url       String
+  branch    String   @default("main")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  scans     Scan[]
+}
+
+model Scan {
+  id              String          @id @default(cuid())
+  status          ScanStatus      @default(QUEUED)
+  progress        Int             @default(0)
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime        @default(now())
+  ownerId         String
+  repositoryId    String
+  scanners        String          @default("semgrep,gitleaks,trivy,osv")
+  securityScore   Int?
+  owner           User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  repository      Repository      @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  vulnerabilities Vulnerability[]
+  logs            ScanLog[]
+  aiReports       AiReport[]
+}
+
+model Vulnerability {
+  id             String   @id @default(cuid())
+  title          String
+  severity       Severity
+  cveId          String?
+  cwe            String?
+  owaspCategory  String?
+  filePath       String?
+  lineNumber     Int?
+  description    String?
+  recommendation String?
+  scanner        String   @default("unknown")
+  fingerprint    String?
+  status         String   @default("open")
+  scanId         String
+  scan           Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+}
+
+model ScanLog {
+  id        String   @id @default(cuid())
+  message   String
+  level     String   @default("info")
+  createdAt DateTime @default(now())
+  scanId    String
+  scan      Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+}
+
+model AiReport {
+  id               String   @id @default(cuid())
+  explanation      String
+  impact           String?
+  recommendation   String?
+  secureExample    String?
+  estimatedFixTime String?
+  createdAt        DateTime @default(now())
+  scanId           String
+  scan             Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

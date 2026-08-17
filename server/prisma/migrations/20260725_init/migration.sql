@@ -1,0 +1,20 @@
+-- Initial schema for AI DevSecOps Security Hub
+CREATE SCHEMA IF NOT EXISTS "public";
+CREATE TYPE "Role" AS ENUM ('USER', 'ADMIN');
+CREATE TYPE "ScanStatus" AS ENUM ('QUEUED', 'RUNNING', 'COMPLETED', 'FAILED');
+CREATE TYPE "Severity" AS ENUM ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL');
+CREATE TABLE "User" ("id" TEXT NOT NULL, "name" TEXT NOT NULL, "email" TEXT NOT NULL, "passwordHash" TEXT NOT NULL, "role" "Role" NOT NULL DEFAULT 'USER', "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "User_pkey" PRIMARY KEY ("id"));
+CREATE TABLE "Repository" ("id" TEXT NOT NULL, "name" TEXT NOT NULL, "url" TEXT NOT NULL, "branch" TEXT NOT NULL DEFAULT 'main', "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL, "ownerId" TEXT NOT NULL, CONSTRAINT "Repository_pkey" PRIMARY KEY ("id"));
+CREATE TABLE "Scan" ("id" TEXT NOT NULL, "status" "ScanStatus" NOT NULL DEFAULT 'QUEUED', "progress" INTEGER NOT NULL DEFAULT 0, "startedAt" TIMESTAMP(3), "completedAt" TIMESTAMP(3), "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "ownerId" TEXT NOT NULL, "repositoryId" TEXT NOT NULL, "scanners" TEXT[] DEFAULT ARRAY['semgrep', 'gitleaks', 'trivy', 'osv']::TEXT[], "securityScore" INTEGER, CONSTRAINT "Scan_pkey" PRIMARY KEY ("id"));
+CREATE TABLE "Vulnerability" ("id" TEXT NOT NULL, "title" TEXT NOT NULL, "severity" "Severity" NOT NULL, "cveId" TEXT, "cwe" TEXT, "owaspCategory" TEXT, "filePath" TEXT, "lineNumber" INTEGER, "description" TEXT, "recommendation" TEXT, "scanner" TEXT NOT NULL DEFAULT 'unknown', "fingerprint" TEXT, "status" TEXT NOT NULL DEFAULT 'open', "scanId" TEXT NOT NULL, CONSTRAINT "Vulnerability_pkey" PRIMARY KEY ("id"));
+CREATE TABLE "ScanLog" ("id" TEXT NOT NULL, "message" TEXT NOT NULL, "level" TEXT NOT NULL DEFAULT 'info', "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "scanId" TEXT NOT NULL, CONSTRAINT "ScanLog_pkey" PRIMARY KEY ("id"));
+CREATE TABLE "AiReport" ("id" TEXT NOT NULL, "explanation" TEXT NOT NULL, "impact" TEXT, "recommendation" TEXT, "secureExample" TEXT, "estimatedFixTime" TEXT, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "scanId" TEXT NOT NULL, CONSTRAINT "AiReport_pkey" PRIMARY KEY ("id"));
+CREATE TABLE "Notification" ("id" TEXT NOT NULL, "title" TEXT NOT NULL, "message" TEXT NOT NULL, "read" BOOLEAN NOT NULL DEFAULT false, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "userId" TEXT NOT NULL, CONSTRAINT "Notification_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+ALTER TABLE "Repository" ADD CONSTRAINT "Repository_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Scan" ADD CONSTRAINT "Scan_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Scan" ADD CONSTRAINT "Scan_repositoryId_fkey" FOREIGN KEY ("repositoryId") REFERENCES "Repository"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Vulnerability" ADD CONSTRAINT "Vulnerability_scanId_fkey" FOREIGN KEY ("scanId") REFERENCES "Scan"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ScanLog" ADD CONSTRAINT "ScanLog_scanId_fkey" FOREIGN KEY ("scanId") REFERENCES "Scan"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "AiReport" ADD CONSTRAINT "AiReport_scanId_fkey" FOREIGN KEY ("scanId") REFERENCES "Scan"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Notification" ADD CONSTRAINT "Notification_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;

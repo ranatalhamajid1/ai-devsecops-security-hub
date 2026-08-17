@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: security-hub-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: securityhub
+      POSTGRES_PASSWORD: securityhub
+      POSTGRES_DB: securityhub
+    ports:
+      - "5432:5432"
+    volumes:
+      - security_hub_pgdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7-alpine
+    container_name: security-hub-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - security_hub_redisdata:/data
+  prometheus:
+    image: prom/prometheus:v3.4.1
+    container_name: security-hub-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+  grafana:
+    image: grafana/grafana:11.6.0
+    container_name: security-hub-grafana
+    ports:
+      - "3000:3000"
+    depends_on: [prometheus]
+    volumes:
+      - security_hub_grafanadata:/var/lib/grafana
+
+volumes:
+  security_hub_pgdata:
+  security_hub_redisdata:
+  security_hub_grafanadata:
