@@ -1,12 +1,16 @@
 {
   "name": "ai-devsecops-security-hub",
+  "version": "2.0.0",
   "private": true,
   "workspaces": ["client", "server"],
+  "engines": { "node": ">=22.18" },
   "scripts": {
-    "dev": "concurrently \"npm run dev --workspace server\" \"npm run dev --workspace client\"",
-    "build": "npm run build --workspace server && npm run build --workspace client",
-    "db:generate": "npm run prisma:generate --workspace server",
-    "db:migrate": "npm run prisma:migrate --workspace server"
-  },
-  "devDependencies": { "concurrently": "^9.1.2" }
+    "dev": "node --watch --env-file-if-exists=.env server/index.ts",
+    "dev:site": "npm run dev --workspace client",
+    "build": "npm run build --workspace client",
+    "start": "node --env-file-if-exists=.env server/index.ts",
+    "scan": "node server/scan/cli.ts",
+    "test": "npm test --workspaces --if-present",
+    "types": "npm run types --workspaces --if-present"
+  }
 }

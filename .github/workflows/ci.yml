@@ -1,21 +1,22 @@
-name: Security Hub CI
+name: Checks
 on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
 jobs:
-  quality:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 24
+          cache: npm
       - run: npm ci
-      - run: npm run db:generate
+      - run: npm run types
+      - run: npm test
       - run: npm run build
-      - uses: semgrep/semgrep-action@v1
-        with: { config: p/default }
-      - uses: gitleaks/gitleaks-action@v2
-        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
-      - uses: aquasecurity/trivy-action@master
-        with: { scan-type: fs, scan-ref: ., severity: CRITICAL,HIGH, ignore-unfixed: true }
+      # The app has to get through its own scan.
+      - run: npm run scan -- . --fail-on high
