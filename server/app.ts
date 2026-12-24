@@ -1,7 +1,8 @@
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
-import express, { type NextFunction, type Response } from "express";
-import { rateLimit } from "express-rate-limit";
+import express, { type NextFunction, type Request, type Response } from "express";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { addGuest, checkPassword, describe, findUser, register, signIn, signOut, type Asked } from "./accounts.ts";
 import { one } from "./db.ts";
@@ -12,6 +13,16 @@ import { accept, forget, list, lookUp, read, readFinding, readForExport, start, 
 
 const SITE = path.join(import.meta.dirname, "..", "client", "dist");
 
+/**
+ * Whose limit a request counts against. On Render `req.ip` is one of Render's own addresses and
+ * changes between requests. Cloudflare sits in front of every Render service and sets
+ * CF-Connecting-IP itself, so a visitor can't choose it. Anywhere else that header is ignored.
+ */
+function visitor(req: Request) {
+  const found = process.env.RENDER ? req.get("cf-connecting-ip") : undefined;
+  return ipKeyGenerator(found && net.isIP(found) ? found : (req.ip ?? ""), 64);
+}
+
 const limit = (minutes: number, most: number, message: string, key?: (req: Asked) => string) =>
   rateLimit({
     windowMs: minutes * 60_000,
@@ -19,7 +30,7 @@ const limit = (minutes: number, most: number, message: string, key?: (req: Asked
     standardHeaders: true,
     legacyHeaders: false,
     skip: () => process.env.RATE_LIMITS === "off",
-    ...(key && { keyGenerator: (req) => key(req as Asked) }),
+    keyGenerator: (req) => (key ? key(req as Asked) : visitor(req)),
     handler: () => {
       throw new Problem(429, message);
     },
