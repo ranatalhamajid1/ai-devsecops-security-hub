@@ -245,6 +245,12 @@ footer { padding-block: 1.6rem 2.2rem; border-top: 2px solid var(--line); color:
   .level { grid-column: 1 / -1; }
   .lanes button { padding-inline: 0.7rem; }
 }
+@media (max-width: 380px) {
+  .sign { gap: 0.6rem; padding-inline: 1rem; }
+  .sign nav { gap: 0.8rem; font-size: 1rem; }
+  .brand { gap: 0.45rem; font-size: 1rem; }
+  .brand svg { width: 1.6rem; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }
 }
